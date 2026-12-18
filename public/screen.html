@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شاشة الانطباعات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root{--bg:#0e061c;--panel:#1d1238;--line:#3a2766;--text:#e6edf7;--muted:#a596c8;--green:#ff9f43;--blue:#b794ff;--pink:#d07bff;--yellow:#ffd23f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{font-family:Cairo,system-ui,sans-serif;color:var(--text);background:
+    radial-gradient(900px 500px at 85% -10%,#5b2aa0aa 0,transparent 60%),
+    radial-gradient(700px 500px at 0% 110%,#8a4a0f66 0,transparent 60%),
+    linear-gradient(#ffffff06 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/40px 40px,var(--bg);
+    font-size:clamp(14px,1.05vw,22px);cursor:none}
+  .mono{font-family:'JetBrains Mono',monospace;direction:ltr;unicode-bidi:isolate}
+  .app{display:grid;grid-template-rows:auto 1fr;height:100vh;padding:2vh 2vw;gap:2vh}
+
+  header{display:flex;align-items:center;gap:2vw}
+  .titles{flex:1}
+  .prompt{color:var(--green);font-size:.85em}
+  h1{margin:.1em 0;font-size:2.6em;font-weight:900;line-height:1.15}
+  h1 .cur{display:inline-block;width:.5em;height:1em;background:var(--green);vertical-align:-.12em;margin-inline-start:.15em;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .sub{color:var(--muted);margin:0;font-size:1.05em}
+  .stats{display:flex;gap:1vw}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:.6em 1.2em;text-align:center;min-width:7em}
+  .stat b{display:block;font-size:2.2em;line-height:1.1;color:var(--yellow)}
+  .stat span{color:var(--muted);font-size:.8em}
+  .qr{display:flex;align-items:center;gap:1em;background:#fff;color:#140a26;border-radius:18px;padding:.7em 1em .7em 1.2em}
+  .qr img{width:8.5em;height:8.5em;display:block}
+  .qr .t{font-weight:800;font-size:1.15em;line-height:1.3}
+  .qr .u{font-size:.7em;color:#445;margin-top:.3em;max-width:13em;word-break:break-all}
+
+  main{display:grid;grid-template-columns:38% 1fr;gap:2vw;min-height:0}
+  /* بطاقة الضوء */
+  .spot{position:relative;background:linear-gradient(160deg,#24154a,#150c2c);border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 80px #0008}
+  .bar{display:flex;align-items:center;gap:.5em;padding:.8em 1.1em;border-bottom:1px solid var(--line);background:#140b2a}
+  .dot{width:.75em;height:.75em;border-radius:50%}
+  .bar .file{margin-inline-start:auto;color:var(--muted);font-size:.85em}
+  .spotBody{flex:1;padding:1.6em 1.8em;display:flex;flex-direction:column;gap:1.1em;overflow:hidden;transition:opacity .5s}
+  .spotHead{display:flex;align-items:center;gap:.6em}
+  .spotHead .mood{font-size:3em;line-height:1}
+  .spotHead .name{font-size:1.7em;font-weight:800}
+  .spotHead .num{color:var(--muted);font-size:.9em}
+  .ans{line-height:1.7}
+  .ans .lbl{display:inline-block;font-size:.72em;padding:.1em .7em;border-radius:999px;margin-bottom:.3em;font-weight:600}
+  .spot .ans .txt{font-size:1.45em;font-weight:600}
+  .typing::after{content:'▍';color:var(--green);animation:blink .8s steps(1) infinite}
+  .newBadge{position:absolute;top:4.2em;left:1.4em;background:var(--pink);color:#fff;font-weight:800;padding:.2em .8em;border-radius:999px;font-size:.9em;opacity:0;transform:scale(.6);transition:.3s}
+  .newBadge.show{opacity:1;transform:scale(1)}
+  .progress{height:4px;background:var(--green);width:0}
+
+  .l1{background:#2e1f5c;color:var(--blue)}.l2{background:#4a2a10;color:var(--green)}.l3{background:#3d1a55;color:var(--pink)}.l4{background:#3d3410;color:var(--yellow)}
+
+  /* الشبكة */
+  .wall{min-height:0;overflow:hidden;position:relative;mask-image:linear-gradient(#000 85%,transparent)}
+  .grid{column-count:3;column-gap:1.1vw}
+  .card{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1em 1.1em;margin-bottom:1.1vw;animation:pop .8s cubic-bezier(.2,1.4,.4,1)}
+  .card.fresh{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 0 40px #ff9f4344}
+  @keyframes pop{from{opacity:0;transform:translateY(-30px) scale(.9)}to{opacity:1;transform:none}}
+  .card .h{display:flex;align-items:center;gap:.45em;margin-bottom:.5em}
+  .card .h .mood{font-size:1.5em}
+  .card .h .name{font-weight:800}
+  .card .h .num{margin-inline-start:auto;color:var(--muted);font-size:.75em}
+  .card .ans{margin-top:.45em;font-size:.95em}
+  .card .ans .lbl{font-size:.7em}
+  .card.out{animation:out .5s forwards}
+  @keyframes out{to{opacity:0;transform:scale(.85)}}
+
+  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;gap:.6em}
+  .empty .mono{font-size:1.4em;color:var(--green)}
+  .conn{position:fixed;bottom:10px;left:12px;font-size:12px;color:var(--muted);opacity:.6}
+  .conn.off{color:var(--pink);opacity:1}
+  .fs{position:fixed;bottom:10px;right:12px;background:#0008;color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;opacity:0;transition:.3s}
+  body.mouse{cursor:auto}
+  body.mouse .fs{opacity:1}
+  #title{background:linear-gradient(90deg,#b794ff,#ff9f43 55%,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="titles">
+      <div class="prompt mono">&gt; department.memory.open()</div>
+      <h1><span id="title">أول سطر برمجي في رحلتنا</span><span class="cur"></span></h1>
+      <p class="sub"><span id="subtitle"></span> · <span id="batch"></span></p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="count">0</b><span>انطباع</span></div>
+    </div>
+    <div class="qr">
+      <img src="/qr.svg" alt="QR">
+      <div>
+        <div class="t">امسح الرمز<br>واكتب انطباعك ✍️</div>
+        <div class="u mono" id="url"></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="spot">
+      <div class="bar">
+        <span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+        <span class="file mono" id="file">waiting.txt</span>
+      </div>
+      <div class="progress" id="prog"></div>
+      <span class="newBadge" id="badge">جديد ✨</span>
+      <div class="spotBody" id="spot">
+        <div class="empty" style="position:static;flex:1">
+          <div class="mono">while (waiting) { … }</div>
+          <div>بانتظار أول انطباع — امسحوا الرمز في الأعلى 📱</div>
+        </div>
+      </div>
+    </section>
+    <section class="wall">
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty"><div class="mono">[ ]</div><div>هنا ستظهر انطباعاتكم لحظة إرسالها</div></div>
+    </section>
+  </main>
+</div>
+<div class="conn mono" id="conn">● live</div>
+<button class="fs" id="fs">ملء الشاشة ⛶</button>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const LABELS = { q1: ['لحظة القبول', 'l1'], q2: ['بعد شهر', 'l2'], q3: ['إلى نفسي يوم التخرج', 'l3'], note: ['نصيحة', 'l4'] };
+const SPOT_MS = 11000, MAX_CARDS = 45;
+let entries = [], queue = [], lastId = null, timer = null;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const pad = n => String(n).padStart(3, '0');
+
+fetch('/api/config').then(r => r.json()).then(c => {
+  $('title').textContent = c.title; $('subtitle').textContent = c.subtitle; $('batch').textContent = c.batch;
+  $('url').textContent = c.formUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+});
+
+function answers(e) {
+  return Object.keys(LABELS).filter(k => e[k]).map(k => ({ k, text: e[k] }));
+}
+function ansNode(a, withText = true) {
+  const d = el('div', 'ans');
+  d.appendChild(el('span', 'lbl ' + LABELS[a.k][1], LABELS[a.k][0]));
+  const t = el('div', 'txt', withText ? a.text : '');
+  d.appendChild(t);
+  return [d, t];
+}
+function cardNode(e) {
+  const c = el('div', 'card'); c.dataset.id = e.id;
+  const h = el('div', 'h');
+  h.append(el('span', 'mood', e.mood), el('span', 'name', e.name), el('span', 'num mono', '#' + pad(e.num)));
+  c.appendChild(h);
+  answers(e).forEach(a => c.appendChild(ansNode(a)[0]));
+  return c;
+}
+function render() {
+  const g = $('grid'); g.innerHTML = '';
+  entries.slice(-MAX_CARDS).reverse().forEach(e => g.appendChild(cardNode(e)));
+  $('count').textContent = entries.length;
+  $('empty').style.display = entries.length ? 'none' : 'flex';
+}
+function addCard(e) {
+  const g = $('grid'); const c = cardNode(e); c.classList.add('fresh');
+  g.prepend(c); setTimeout(() => c.classList.remove('fresh'), 9000);
+  while (g.children.length > MAX_CARDS) g.lastChild.remove();
+  $('count').textContent = entries.length; $('empty').style.display = 'none';
+}
+
+// ---- بطاقة الضوء بتأثير الكتابة ----
+async function typeInto(node, text, cps) {
+  node.classList.add('typing');
+  for (let i = 1; i <= text.length; i++) { node.textContent = text.slice(0, i); await new Promise(r => setTimeout(r, 1000 / cps)); }
+  node.classList.remove('typing');
+}
+let spotToken = 0;
+async function showSpot(e, isNew) {
+  const token = ++spotToken; lastId = e.id;
+  const s = $('spot'); s.style.opacity = 0;
+  await new Promise(r => setTimeout(r, 450)); if (token !== spotToken) return;
+  s.innerHTML = '';
+  const h = el('div', 'spotHead');
+  const nm = el('div'); nm.append(el('div', 'name', e.name), el('div', 'num mono', 'student_' + pad(e.num) + '.txt'));
+  h.append(el('span', 'mood', e.mood), nm); s.appendChild(h);
+  $('file').textContent = 'student_' + pad(e.num) + '.txt';
+  $('badge').classList.toggle('show', !!isNew);
+  s.style.opacity = 1;
+  const list = answers(e);
+  const total = list.reduce((n, a) => n + a.text.length, 0);
+  const cps = Math.max(28, total / 4); // الكتابة تنتهي خلال ~4 ثوانٍ كحد أقصى
+  const prog = $('prog'); prog.style.transition = 'none'; prog.style.width = '0';
+  requestAnimationFrame(() => { prog.style.transition = `width ${SPOT_MS}ms linear`; prog.style.width = '100%'; });
+  for (const a of list) {
+    if (token !== spotToken) return;
+    const [d, t] = ansNode(a, false); s.appendChild(d);
+    await typeInto(t, a.text, cps);
+  }
+}
+function next() {
+  clearTimeout(timer);
+  let e = queue.shift(), isNew = !!e;
+  if (!e && entries.length) {
+    const pool = entries.length > 1 ? entries.filter(x => x.id !== lastId) : entries;
+    e = pool[Math.floor(Math.random() * pool.length)];
+  }
+  if (e) showSpot(e, isNew);
+  timer = setTimeout(next, e ? SPOT_MS : 3000);
+}
+
+// ---- الاتصال المباشر ----
+const socket = io();
+socket.on('connect', async () => {
+  $('conn').textContent = '● live'; $('conn').classList.remove('off');
+  entries = await fetch('/api/entries').then(r => r.json());
+  render(); if (!timer) next();
+});
+socket.on('disconnect', () => { $('conn').textContent = '● reconnecting…'; $('conn').classList.add('off'); });
+socket.on('entry:add', e => {
+  if (entries.some(x => x.id === e.id)) return;
+  entries.push(e); addCard(e); queue.push(e);
+  if (queue.length === 1 && !entries.slice(0, -1).length) next(); // أول انطباع
+  else if (queue.length === 1) { clearTimeout(timer); timer = setTimeout(next, 1200); }
+});
+socket.on('entry:remove', id => {
+  entries = entries.filter(x => x.id !== id); queue = queue.filter(x => x.id !== id);
+  const c = document.querySelector(`.card[data-id="${id}"]`);
+  if (c) { c.classList.add('out'); setTimeout(() => c.remove(), 500); }
+  $('count').textContent = entries.length;
+  if (lastId === id) next();
+});
+socket.on('entry:spotlight', e => { queue = queue.filter(x => x.id !== e.id); queue.unshift(e); next(); });
+
+// ---- ملء الشاشة وإخفاء المؤشر ----
+$('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.addEventListener('keydown', ev => { if (ev.key === 'f' || ev.key === 'F') $('fs').click(); if (ev.key === 'ArrowLeft' || ev.key === ' ') next(); });
+let mt; document.addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(mt); mt = setTimeout(() => document.body.classList.remove('mouse'), 2500); });
+function fitColumns() { $('grid').style.columnCount = innerWidth > 2200 ? 4 : innerWidth > 1100 ? 3 : 2; }
+addEventListener('resize', fitColumns); fitColumns();
+</script>
+</body>
+</html>

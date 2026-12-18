@@ -1,0 +1,17 @@
+{
+  "name": "first-line-of-code-wall",
+  "version": "1.0.0",
+  "description": "سجل انطباعات طلبة المرحلة الأولى - عرض مباشر على الشاشة",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140a26">
+<title>اكتب انطباعك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root{--bg:#140a26;--panel:#1d1238;--line:#3a2766;--text:#e6edf7;--muted:#a596c8;--green:#ff9f43;--blue:#b794ff;--pink:#d07bff;--yellow:#ffd23f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,system-ui,sans-serif;background:radial-gradient(1200px 600px at 100% -10%,#3d1c75 0,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  .mono{font-family:'JetBrains Mono',monospace;direction:ltr;unicode-bidi:isolate}
+  header{margin:8px 0 18px}
+  .prompt{color:var(--green);font-size:13px}
+  h1{font-size:26px;line-height:1.35;margin:6px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  label{display:block;font-weight:600;margin-bottom:8px;font-size:15px}
+  .hint{color:var(--muted);font-weight:400;font-size:12px}
+  input[type=text],textarea{width:100%;background:#170d2e;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font:inherit;font-size:16px;outline:none;transition:border .2s}
+  textarea{min-height:86px;resize:vertical}
+  input:focus,textarea:focus{border-color:var(--blue)}
+  .count{text-align:left;color:var(--muted);font-size:11px;margin-top:4px}
+  .moods{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+  .moods button{font-size:24px;padding:8px 0;border-radius:12px;border:1px solid var(--line);background:#170d2e;cursor:pointer}
+  .moods button.on{border-color:var(--yellow);background:#2a2614;transform:scale(1.06)}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-inline-start:6px;vertical-align:middle}
+  .t1{background:#2e1f5c;color:var(--blue)}.t2{background:#4a2a10;color:var(--green)}.t3{background:#3d1a55;color:var(--pink)}.t4{background:#3d3410;color:var(--yellow)}
+  .check{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;color:var(--muted)}
+  .check input{margin-top:4px;width:18px;height:18px;accent-color:var(--pink)}
+  button.send{width:100%;padding:16px;border:0;border-radius:14px;font:inherit;font-size:18px;font-weight:800;color:#2a1200;background:linear-gradient(90deg,#ffd23f,var(--green) 60%,#b794ff);cursor:pointer;box-shadow:0 8px 30px #ff9f4333}
+  button.send:disabled{opacity:.6}
+  .err{color:var(--pink);text-align:center;min-height:22px;font-size:14px}
+  .hp{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;inset-inline-start:0}
+  html,body{overflow-x:hidden}
+  #done{display:none;text-align:center;padding-top:40px}
+  #done .big{font-size:64px}
+  .term{background:#0e061c;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;font-size:13px;margin:18px 0;line-height:1.8}
+  .term .g{color:var(--green)}.term .m{color:var(--muted)}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--text);padding:12px 18px;border-radius:12px;font:inherit;cursor:pointer}
+  #title{background:linear-gradient(90deg,#b794ff,#ff9f43 55%,#ffd23f);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="formView">
+    <header>
+      <div class="prompt mono">&gt; console.log("Hello, CS!")</div>
+      <h1 id="title">أول سطر برمجي في رحلتنا</h1>
+      <p class="sub" id="subtitle">شاركنا انطباعك بعد شهرك الأول — سيظهر مباشرة على الشاشة 👀</p>
+    </header>
+
+    <form id="f" autocomplete="off">
+      <input class="hp" name="website" tabindex="-1" aria-hidden="true">
+
+      <div class="card">
+        <label for="name">اسمك <span class="hint">(اختياري — اتركه فارغاً إن أردت)</span></label>
+        <input type="text" id="name" name="name" maxlength="40" placeholder="مثال: زينب">
+      </div>
+
+      <div class="card">
+        <label>مزاجك بعد شهر في القسم؟</label>
+        <div class="moods" id="moods"></div>
+      </div>
+
+      <div class="card">
+        <label for="q1">كيف كانت ردة فعلك لحظة ظهور اسمك في قسم علوم الحاسوب؟ <span class="tag t1">لحظة القبول</span></label>
+        <textarea id="q1" name="q1" maxlength="300" placeholder="صرخت؟ اتصلت بأهلك؟ ما صدقت؟ 😄"></textarea>
+        <div class="count" data-for="q1"></div>
+      </div>
+
+      <div class="card">
+        <label for="q2">بعد شهر من الدوام، ما أكثر شيء فاجأك أو أعجبك في القسم؟ <span class="tag t2">الواقع vs التوقعات</span></label>
+        <textarea id="q2" name="q2" maxlength="300"></textarea>
+        <div class="count" data-for="q2"></div>
+      </div>
+
+      <div class="card">
+        <label for="q3">كلمة تود أن تقرأها لنفسك يوم تخرجك بعد 4 سنوات <span class="tag t3">رسالة للمستقبل</span></label>
+        <textarea id="q3" name="q3" maxlength="300" placeholder="عزيزي أنا في المرحلة الرابعة…"></textarea>
+        <div class="count" data-for="q3"></div>
+        <label class="check"><input type="checkbox" id="q3Private"> رسالتي للمستقبل خاصة: تُحفظ في كبسولة الزمن وتُفتح يوم التخرج، ولا تظهر على الشاشة</label>
+      </div>
+
+      <div class="card">
+        <label for="note">نصيحة أو كلمة حرة <span class="tag t4">مساحة حرة</span></label>
+        <textarea id="note" name="note" maxlength="200" style="min-height:64px"></textarea>
+        <div class="count" data-for="note"></div>
+      </div>
+
+      <div class="err" id="err"></div>
+      <button class="send" id="send" type="submit">git commit ✨ أرسل انطباعي</button>
+    </form>
+  </div>
+
+  <div id="done">
+    <div class="big">🎉</div>
+    <h1>وصل انطباعك!</h1>
+    <p class="sub" id="doneMsg">ارفع رأسك وانظر إلى الشاشة 👀</p>
+    <div class="term mono">
+      <div><span class="g">$</span> git commit -m "my first impression"</div>
+      <div class="m">[main <span id="hash">a1b2c3d</span>] 1 file changed</div>
+      <div><span class="g">✔</span> student_<span id="num">001</span> pushed to Department Memory</div>
+    </div>
+    <button class="ghost" onclick="location.reload()">اكتب انطباعاً آخر</button>
+  </div>
+</div>
+
+<script>
+const MOODS = ['🤩','😄','😅','🤯','🥹','💻','🚀','☕'];
+let mood = '💻';
+const box = document.getElementById('moods');
+MOODS.forEach(m => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = m;
+  if (m === mood) b.classList.add('on');
+  b.onclick = () => { mood = m; [...box.children].forEach(c => c.classList.toggle('on', c === b)); };
+  box.appendChild(b);
+});
+document.querySelectorAll('.count').forEach(c => {
+  const t = document.getElementById(c.dataset.for);
+  const upd = () => c.textContent = `${t.value.length}/${t.maxLength}`;
+  t.addEventListener('input', upd); upd();
+});
+fetch('/api/config').then(r => r.json()).then(c => {
+  document.getElementById('title').textContent = c.title;
+});
+
+const f = document.getElementById('f'), err = document.getElementById('err'), send = document.getElementById('send');
+f.addEventListener('submit', async e => {
+  e.preventDefault(); err.textContent = '';
+  const v = id => document.getElementById(id).value.trim();
+  const body = { name: v('name'), mood, q1: v('q1'), q2: v('q2'), q3: v('q3'), note: v('note'),
+                 q3Private: document.getElementById('q3Private').checked, website: f.website.value };
+  if (!body.q1 && !body.q2 && !body.q3 && !body.note) { err.textContent = 'اكتب إجابة واحدة على الأقل 🙂'; return; }
+  send.disabled = true; send.textContent = 'جارٍ الإرسال…';
+  try {
+    const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'خطأ');
+    document.getElementById('num').textContent = String(d.num).padStart(3, '0');
+    document.getElementById('hash').textContent = Math.random().toString(16).slice(2, 9);
+    if (d.pending) document.getElementById('doneMsg').textContent = 'سيظهر على الشاشة بعد المراجعة بلحظات 👀';
+    document.getElementById('formView').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    window.scrollTo(0, 0);
+  } catch (ex) {
+    err.textContent = ex.message || 'تعذر الإرسال، حاول مجدداً';
+    send.disabled = false; send.textContent = 'git commit ✨ أرسل انطباعي';
+  }
+});
+</script>
+</body>
+</html>

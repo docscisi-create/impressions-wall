@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة التحكم — سجل الانطباعات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root{--bg:#140a26;--panel:#1d1238;--line:#3a2766;--text:#e6edf7;--muted:#a596c8;--green:#ff9f43;--blue:#b794ff;--pink:#d07bff;--yellow:#ffd23f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px}
+  h1{font-size:22px;margin:0}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,a.btn{font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;cursor:pointer;text-decoration:none}
+  .ok{border-color:#8a4a14;color:var(--green)}.warn{border-color:#5a2a7a;color:var(--pink)}.star{border-color:#6b5a1f;color:var(--yellow)}
+  .switch{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:14px}
+  .switch input{width:18px;height:18px;accent-color:var(--green)}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button.on{background:var(--blue);color:#1a0b33;border-color:var(--blue);font-weight:800}
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .item.pending{border-color:var(--yellow)}.item.hidden{opacity:.55}
+  .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .h .name{font-weight:800}.h .meta{color:var(--muted);font-size:12px}
+  .h .acts{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+  .a{margin-top:6px;font-size:14px;line-height:1.7}.a b{color:var(--muted);font-weight:600}
+  .priv{color:var(--pink);font-size:12px}
+  .login{max-width:360px;margin:15vh auto;text-align:center}
+  .login input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#170d2e;color:var(--text);font:inherit;margin:12px 0}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <h1>🔐 لوحة التحكم</h1>
+  <input type="password" id="key" placeholder="مفتاح الإدارة (ADMIN_KEY)">
+  <button class="ok" id="go">دخول</button>
+  <p id="lerr" style="color:var(--pink)"></p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="top">
+    <h1>سجل الانطباعات — <span id="stats"></span></h1>
+    <div class="tools">
+      <label class="switch"><input type="checkbox" id="mod"> المراجعة قبل العرض</label>
+      <a class="btn" href="/screen" target="_blank">فتح الشاشة ↗</a>
+      <a class="btn" id="csv">تنزيل Excel (CSV)</a>
+      <a class="btn" id="json">نسخة JSON</a>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-f="all" class="on">الكل</button>
+    <button data-f="pending">بانتظار المراجعة</button>
+    <button data-f="approved">معروض</button>
+    <button data-f="hidden">مخفي</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+let KEY = sessionStorage.getItem('adminKey') || '', entries = [], filter = 'all';
+const LBL = { q1: 'لحظة القبول', q2: 'بعد شهر', q3: 'رسالة للتخرج', note: 'كلمة حرة' };
+const ST = { approved: 'معروض', pending: 'بانتظار المراجعة', hidden: 'مخفي' };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-admin-key': KEY, ...(opts.headers || {}) } });
+  if (r.status === 401) throw new Error('auth');
+  return r.json();
+}
+async function login() {
+  try {
+    const s = await api('/api/admin/state');
+    sessionStorage.setItem('adminKey', KEY);
+    entries = s.entries; $('mod').checked = s.settings.moderation;
+    $('login').hidden = true; $('app').hidden = false;
+    $('csv').href = '/api/admin/export.csv?key=' + encodeURIComponent(KEY);
+    $('json').href = '/api/admin/export.json?key=' + encodeURIComponent(KEY);
+    render(); connect();
+  } catch { $('lerr').textContent = 'المفتاح غير صحيح'; sessionStorage.removeItem('adminKey'); }
+}
+$('go').onclick = () => { KEY = $('key').value; login(); };
+$('key').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+if (KEY) login();
+
+function connect() {
+  const s = io({ auth: { key: KEY } });
+  s.on('admin:upsert', e => { const i = entries.findIndex(x => x.id === e.id); i < 0 ? entries.push(e) : entries[i] = e; render(); });
+  s.on('admin:delete', id => { entries = entries.filter(x => x.id !== id); render(); });
+  s.on('admin:settings', st => $('mod').checked = st.moderation);
+  s.on('connect', () => api('/api/admin/state').then(st => { entries = st.entries; render(); }));
+}
+$('mod').onchange = () => api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ moderation: $('mod').checked }) });
+$('tabs').onclick = e => { if (!e.target.dataset.f) return; filter = e.target.dataset.f; [...$('tabs').children].forEach(b => b.classList.toggle('on', b === e.target)); render(); };
+
+const setStatus = (id, status) => api(`/api/admin/entries/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
+
+function render() {
+  const c = s => entries.filter(e => e.status === s).length;
+  $('stats').textContent = `${entries.length} انطباع · ${c('approved')} معروض · ${c('pending')} بانتظار`;
+  const L = $('list'); L.innerHTML = '';
+  const list = entries.filter(e => filter === 'all' || e.status === filter).slice().reverse();
+  if (!list.length) { L.appendChild(el('div', 'empty', 'لا يوجد شيء هنا بعد')); return; }
+  list.forEach(e => {
+    const it = el('div', 'item ' + e.status);
+    const h = el('div', 'h');
+    h.append(el('span', '', e.mood), el('span', 'name', e.name),
+      el('span', 'meta', `#${e.num} · ${new Date(e.createdAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })} · ${ST[e.status]}`));
+    const acts = el('div', 'acts');
+    const btn = (txt, cls, fn) => { const b = el('button', cls, txt); b.onclick = fn; acts.appendChild(b); };
+    if (e.status !== 'approved') btn('✔ اعرض', 'ok', () => setStatus(e.id, 'approved'));
+    if (e.status === 'approved') {
+      btn('★ أبرزه الآن', 'star', () => api(`/api/admin/entries/${e.id}/spotlight`, { method: 'POST' }));
+      btn('إخفاء', '', () => setStatus(e.id, 'hidden'));
+    }
+    btn('حذف', 'warn', () => confirm('حذف هذا الانطباع نهائياً؟') && api(`/api/admin/entries/${e.id}`, { method: 'DELETE' }));
+    h.appendChild(acts); it.appendChild(h);
+    for (const k of Object.keys(LBL)) if (e[k]) {
+      const a = el('div', 'a'); a.append(el('b', '', LBL[k] + ': '), document.createTextNode(e[k]));
+      if (k === 'q3' && e.q3Private) a.appendChild(el('span', 'priv', ' 🔒 خاصة — لا تظهر على الشاشة'));
+      it.appendChild(a);
+    }
+    L.appendChild(it);
+  });
+}
+</script>
+</body>
+</html>
